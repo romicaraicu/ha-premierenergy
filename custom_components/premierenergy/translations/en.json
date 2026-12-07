@@ -79,6 +79,9 @@
       "ultima_plata": {
         "name": "Last payment"
       },
+      "index_contor": {
+        "name": "Meter reading"
+      },
       "perioada_index": {
         "name": "Meter reading period"
       },

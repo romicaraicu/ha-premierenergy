@@ -79,6 +79,9 @@
       "ultima_plata": {
         "name": "Ultima plată"
       },
+      "index_contor": {
+        "name": "Index contor"
+      },
       "perioada_index": {
         "name": "Perioadă transmitere index"
       },

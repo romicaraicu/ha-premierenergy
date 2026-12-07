@@ -28,6 +28,7 @@ Dacă ai contract de energie electrică cu Premier Energy și folosești Home As
 | **Am vreo factură întârziată?** | senzorul binar `Factură restantă` și `Următoarea scadență` |
 | **Ce am plătit deja?** | `Facturi plătite` (ultimele 12) și `Ultima plată` |
 | **Cât m-a costat curentul pe fiecare an?** | `Plătit în anul curent` + tabel pe ani: plătit, facturat, kWh, lei/kWh |
+| **Ce index am avut în fiecare lună?** | `Index contor` + tabel pe luni și ani și grafice ApexCharts |
 | **Când pot transmite indexul?** | `Perioadă transmitere index` + senzorul `Transmitere index permisă` |
 | **Ce date are locul de consum?** | `Loc de consum`: adresă, POD, contracte, e-Factură |
 
@@ -121,7 +122,7 @@ custom_components/premierenergy/
   entity.py         bază comună (un dispozitiv per POD)
   sensor.py · binary_sensor.py · button.py
   diagnostics.py    export cu datele personale mascate
-dashboard/          dashboard Lovelace + grafic ApexCharts opțional
+dashboard/          dashboard Lovelace + grafice ApexCharts opționale
 tools/              test de conexiune și generator de dashboard
 tests/              teste rulate cu Home Assistant real
 ```

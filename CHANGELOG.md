@@ -8,6 +8,21 @@ Pașii de actualizare sunt în [docs/actualizare.md](docs/actualizare.md).
 
 ---
 
+## 0.3.0 · 2026-12-07
+
+**Nou**
+- Senzor **Index contor** (`sensor.premierenergy_<pod>_index_contor`): ultimul index transmis. Atributele `lunar` (indexul din fiecare lună), `anual` (index de început/sfârșit și consum pe an) și `istoric` (toate citirile, inclusiv cele respinse).
+- Dashboard: secțiune nouă **Index contor**, cu un tabel pe fiecare an: lună, dată, index, consum.
+- Card opțional `dashboard/card_grafic_index_apexcharts.yaml`: evoluția indexului pe 3 ani și consumul lunar, anul acesta comparat cu anul trecut.
+- `tools/genereaza_dashboard.py` generează acum toate cardurile (3 fișiere).
+- `index_transmis` (la *Perioadă transmitere index*) se deduce și din istoricul citirilor, când portalul nu îl raportează.
+
+**De știut**
+- Premier Energy păstrează doar autocitirile tale; lunile citite de distribuitor nu apar.
+
+**De făcut după actualizare**
+- Regenerează dashboard-ul și lipește-l din nou, apoi adaugă cardul cu graficele de index (vezi [ghidul de actualizare](https://github.com/romicaraicu/ha-premierenergy/blob/main/docs/actualizare.md#2-actualizează-dashboard-ul)).
+
 ## 0.2.0 · 2026-11-25
 
 **Nou**

@@ -22,6 +22,7 @@ from .parser import PodData, iso
 
 CURRENCY = "RON"
 HISTORY_LIMIT = 24
+READINGS_LIMIT = 36
 PAID_LIMIT = 12
 
 
@@ -74,6 +75,26 @@ def _cost_attrs(d: PodData) -> dict[str, Any]:
         "de_plata": current.get("de_plata", 0.0),
         "facturi": current.get("facturi", 0),
         "cost_anual": costs,
+    }
+
+
+def _index_attrs(d: PodData) -> dict[str, Any]:
+    last = d.last_reading
+    return {
+        **(
+            {
+                "data": iso(last.data),
+                "luna": last.luna,
+                "consum_kwh": last.consum_kwh,
+                "sursa": last.sursa,
+                "status": last.as_attr()["status"],
+            }
+            if last
+            else {}
+        ),
+        "lunar": [r.as_attr() for r in d.monthly_readings()][:READINGS_LIMIT],
+        "anual": d.yearly_readings(),
+        "istoric": [r.as_attr() for r in reversed(d.readings)][:READINGS_LIMIT],
     }
 
 
@@ -208,6 +229,15 @@ SENSORS: tuple[PESensorDescription, ...] = (
         suggested_display_precision=2,
         value_fn=lambda d: (d.last_payment or {}).get("suma"),
         attrs_fn=_payment_attrs,
+    ),
+    PESensorDescription(
+        key="index_contor",
+        icon="mdi:meter-electric-outline",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=0,
+        value_fn=lambda d: d.last_reading.index if d.last_reading else None,
+        attrs_fn=_index_attrs,
     ),
     PESensorDescription(
         key="perioada_index",

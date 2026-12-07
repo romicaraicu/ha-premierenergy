@@ -2,7 +2,7 @@
 
 [← Înapoi la README](../README.md)
 
-Fiecare loc de consum (POD) devine un dispozitiv cu 16 entități. Toate ID-urile au aceeași formă:
+Fiecare loc de consum (POD) devine un dispozitiv cu 17 entități. Toate ID-urile au aceeași formă:
 
 ```
 <platformă>.premierenergy_<pod>_<cheie>
@@ -25,7 +25,8 @@ Pe scurt:
 | | `urmatoarea_scadenta` | sensor · dată | dată |
 | | `ultima_plata` | sensor · monetar | RON |
 | | `factura_restanta` | binary_sensor · problemă | on / off |
-| 🔢 Index | `perioada_index` | sensor | „dd.mm.yyyy - dd.mm.yyyy” |
+| 🔢 Index | `index_contor` | sensor · energie | kWh (ultimul index transmis) |
+| | `perioada_index` | sensor | „dd.mm.yyyy - dd.mm.yyyy” |
 | | `perioada_index_inceput` | sensor · dată | dată |
 | | `perioada_index_sfarsit` | sensor · dată | dată |
 | | `perioada_index_activa` | binary_sensor | on / off |
@@ -147,6 +148,33 @@ Mai sunt `facturat`, `de_plata` și `facturi`, pentru anul curent.
 
 ---
 
+## 🔢 Index contor
+
+**`sensor.…_index_contor`** (kWh): ultimul index valid pe care l-ai transmis (prin aplicație, portal, telefon sau din Home Assistant). Indexurile respinse de Premier Energy nu contează.
+
+| Atribut | Exemplu | Ce e |
+|---|---|---|
+| `data` | `2026-12-06` | ziua în care a fost transmis |
+| `luna` | `decembrie 2026` | luna citirii |
+| `consum_kwh` | `245` | diferența față de indexul valid anterior |
+| `sursa` | `Aplicație` | pe unde a fost transmis |
+| `status` | `Preluat` | `Preluat`, `În curs de preluare` sau `Nepreluat` |
+| `lunar` | listă | ultimul index valid din fiecare lună, cel mai nou primul (max. 36): `data`, `ora`, `an`, `luna`, `index`, `consum_kwh`, `sursa`, `status`, `mesaj` |
+| `anual` | `{"2026": {...}}` | pe fiecare an: `index_inceput`, `index_sfarsit`, `consum_kwh`, `citiri` |
+| `istoric` | listă | toate citirile, inclusiv cele respinse, cu `mesaj` (max. 36) |
+
+> [!NOTE]
+> Premier Energy oferă doar istoricul **autocitirilor** tale. Lunile în care indexul a fost citit de distribuitor nu apar, așa că pot exista goluri în tabel și în grafic.
+
+Template pentru indexul din luna trecută:
+
+```jinja
+{% set l = state_attr('sensor.premierenergy_ro005e123456789_index_contor', 'lunar') or [] %}
+{{ l[1].index if l | count > 1 else 'n/a' }}
+```
+
+---
+
 ## 🔢 Transmiterea indexului
 
 Premier Energy acceptă indexul autocitit doar într-o fereastră de câteva zile pe lună. Aceste entități îți arată când e deschisă.
@@ -159,7 +187,7 @@ Premier Energy acceptă indexul autocitit doar într-o fereastră de câteva zil
 | `activa` | `true` | azi se poate transmite |
 | `zile_pana_la_inceput` | `0` | câte zile mai sunt până se deschide |
 | `zile_ramase` | `3` | câte zile mai e deschisă |
-| `index_transmis` | `false` | dacă portalul raportează că ai transmis deja (poate lipsi) |
+| `index_transmis` | `false` | dacă ai transmis deja în fereastra curentă (din portal sau din istoricul citirilor) |
 | `contract` | `987654` | contractul la care se trimite indexul |
 
 **`sensor.…_perioada_index_inceput`** și **`…_sfarsit`** (dată): aceleași capete, ca senzori de tip dată. Sunt utile în declanșatoare de timp și în carduri de tip calendar.

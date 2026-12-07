@@ -124,6 +124,13 @@ Folosește **contractul de furnizare** al locului de consum, la fel ca aplicați
 
 </details>
 
+<details>
+<summary><b>De ce lipsesc unele luni din tabelul și graficul de index?</b></summary>
+
+Premier Energy păstrează în cont doar indexurile transmise de tine (aplicație, portal, telefon sau Home Assistant). Când contorul e citit de distribuitor, indexul acela nu ajunge în istoric. Consumul dintr-o lună arată diferența față de ultimul index valid, deci după o lună lipsă include și consumul lunii respective.
+
+</details>
+
 ---
 
 ## 🚧 Limite

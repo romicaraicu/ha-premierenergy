@@ -79,6 +79,7 @@ Senzorii devin *Indisponibil* când ultima citire a datelor a eșuat. Integrarea
 Structura unor răspunsuri poate diferi de la un cont la altul, mai ales la consum și la plățile recente. Descarcă diagnosticul și uită-te la `structura_raspunsuri`:
 - `consum_exemplu`: trebuie să aibă `contracte` → `consum`, cu `dataCitire` și `consumMWH`.
 - `recentPayments_tip`: tipul răspunsului de plăți (`list` sau `dict`).
+- `readings_chei` și `readings_numar`: cheile și numărul citirilor de index. Dacă `readings_numar` e `0`, **Index contor** rămâne gol: contul nu are autocitiri.
 
 Trimite aceste chei într-un issue, fără valorile lor, ca parserul să poată fi adaptat.
 

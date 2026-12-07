@@ -24,7 +24,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL_HOURS,
     DOMAIN,
 )
-from .parser import PodData, build_pod_data, pod_of
+from .parser import PodData, build_pod_data, pod_of, readings_contract
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,7 +70,17 @@ class PremierEnergyCoordinator(DataUpdateCoordinator[dict[str, PodData]]):
                 pods = [p for p in pods if p in self.selected_pods]
 
             payments: dict[str, Any] = {}
+            readings: dict[str, Any] = {}
+            by_pod = {pod_of(loc): loc for loc in locations}
             for pod in pods:
+                contract = readings_contract(by_pod.get(pod, {}))
+                try:
+                    readings[pod] = (
+                        await self.api.get_readings(contract) if contract else []
+                    )
+                except PremierEnergyConnectionError as err:
+                    _LOGGER.debug("readings indisponibil pentru %s: %s", pod, err)
+                    readings[pod] = []
                 try:
                     payments[pod] = await self.api.get_recent_payments(pod)
                 except PremierEnergyConnectionError as err:
@@ -87,5 +97,6 @@ class PremierEnergyCoordinator(DataUpdateCoordinator[dict[str, PodData]]):
             "consum": consumption,
             "soldNeasociat": unassigned,
             "recentPayments": payments,
+            "readings": readings,
         }
         return {pod: build_pod_data(pod, self.raw) for pod in pods}

@@ -31,7 +31,7 @@ sys.modules["premierenergy"] = _pkg
 import aiohttp  # noqa: E402
 
 from premierenergy.api import PremierEnergyApi, PremierEnergyError  # noqa: E402
-from premierenergy.parser import build_pod_data  # noqa: E402
+from premierenergy.parser import build_pod_data, readings_contract  # noqa: E402
 
 
 def _shape(value, depth=0):
@@ -72,12 +72,25 @@ async def main() -> int:
             raw["recentPayments"] = {
                 pod: await api.get_recent_payments(pod) for pod in pods
             }
+            by_pod = {
+                (loc.get("PoD") or loc.get("POD") or loc.get("pod")): loc
+                for loc in raw["locConsum"]
+            }
+            raw["readings"] = {
+                pod: await api.get_readings(readings_contract(by_pod[pod]))
+                for pod in pods
+                if readings_contract(by_pod[pod])
+            }
         except PremierEnergyError as err:
             print(f"✗ {type(err).__name__}: {err}")
             return 1
 
     print("\n=== Structura răspunsurilor (fără valori) ===")
-    print(json.dumps({k: _shape(v) for k, v in raw.items()}, indent=2, ensure_ascii=False))
+    masked = {
+        k: ({"<POD>": _shape(next(iter(v.values()), []))} if k in ("recentPayments", "readings") else _shape(v))
+        for k, v in raw.items()
+    }
+    print(json.dumps(masked, indent=2, ensure_ascii=False))
 
     print("\n=== Ce va vedea Home Assistant ===")
     for pod in pods:

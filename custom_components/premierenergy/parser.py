@@ -231,6 +231,103 @@ def _payment(p: dict[str, Any]) -> dict[str, Any]:
     return {"data": iso(when), "suma": round(amount, 2) if amount is not None else None}
 
 
+# ------------------------------------------------------------ autocitiri
+READING_ACCEPTED = "preluat"
+READING_PENDING = "in_curs"
+READING_REFUSED = "nepreluat"
+
+READING_STATUS_LABELS = {
+    READING_ACCEPTED: "Preluat",
+    READING_PENDING: "În curs de preluare",
+    READING_REFUSED: "Nepreluat",
+}
+
+
+def readings_contract(location: dict[str, Any]) -> str:
+    """Contractul folosit de aplicația web pentru /api/readings."""
+    return str(location.get("CONTR_FURN") or location.get("cont_contract") or "").strip()
+
+
+def _reading_source(value: Any) -> str:
+    text = str(value or "").strip()
+    if text == "aplicatie":
+        return "Aplicație"
+    if text == "portalClienti":
+        return "Portal web"
+    if text == "0":
+        return "Site web"
+    if text.upper() == "IVR" or text.isdigit():
+        return "Telefon"
+    return text or "—"
+
+
+@dataclass
+class Reading:
+    data: date
+    ora: str | None
+    index: float
+    sursa: str
+    status: str
+    mesaj: str | None
+    consum_kwh: float | None = None  # diferența față de citirea anterioară preluată
+
+    @property
+    def luna(self) -> str:
+        return f"{LUNI[self.data.month - 1]} {self.data.year}"
+
+    def as_attr(self) -> dict[str, Any]:
+        return {
+            "data": iso(self.data),
+            "ora": self.ora,
+            "an": self.data.year,
+            "luna": self.luna,
+            "index": self.index,
+            "consum_kwh": self.consum_kwh,
+            "sursa": self.sursa,
+            "status": READING_STATUS_LABELS[self.status],
+            "mesaj": self.mesaj,
+        }
+
+
+def _readings(items: Any) -> list[Reading]:
+    """Autocitiri sortate crescător; consumul se calculează între citiri preluate."""
+    result: list[Reading] = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        when = parse_date(item.get("timestamp"))
+        value = to_float(item.get("reading"))
+        if when is None or value is None:
+            continue
+        raw_status = str(item.get("status") or "").strip().lower()
+        status = (
+            READING_REFUSED if raw_status == "refused"
+            else READING_PENDING if raw_status == "pending"
+            else READING_ACCEPTED
+        )
+        stamp = str(item.get("timestamp") or "")
+        ora = stamp[11:16] if len(stamp) >= 16 and stamp[10] in "T " else None
+        result.append(
+            Reading(
+                data=when,
+                ora=ora,
+                index=int(value) if value.is_integer() else value,
+                sursa=_reading_source(item.get("source")),
+                status=status,
+                mesaj=(item.get("message") or None) if status == READING_REFUSED else None,
+            )
+        )
+    result.sort(key=lambda r: (r.data, r.ora or ""))
+    previous: Reading | None = None
+    for reading in result:
+        if reading.status == READING_REFUSED:
+            continue
+        if previous is not None and reading.index >= previous.index:
+            reading.consum_kwh = round(reading.index - previous.index, 2)
+        previous = reading
+    return result
+
+
 # --------------------------------------------------------------- rezultat
 @dataclass
 class PodData:
@@ -240,6 +337,7 @@ class PodData:
     consumption: list[ConsumptionEntry]
     payments: list[dict[str, Any]]
     unassigned_balance: float
+    readings: list[Reading] = field(default_factory=list)
 
     # -- loc de consum
     @property
@@ -284,9 +382,49 @@ class PodData:
     @property
     def reading_submitted(self) -> bool | None:
         value = self.location.get("autocitit")
-        if value is None:
+        if value is not None:
+            return str(value).strip().upper() in ("X", "1", "TRUE", "DA")
+        start, end = self.reading_start, self.reading_end
+        if not (start and end and self.readings):
             return None
-        return str(value).strip().upper() in ("X", "1", "TRUE", "DA")
+        return any(
+            start <= r.data <= end and r.status != READING_REFUSED for r in self.readings
+        )
+
+    # -- index (autocitiri)
+    @property
+    def valid_readings(self) -> list[Reading]:
+        return [r for r in self.readings if r.status != READING_REFUSED]
+
+    @property
+    def last_reading(self) -> Reading | None:
+        valid = self.valid_readings
+        return valid[-1] if valid else None
+
+    def monthly_readings(self) -> list[Reading]:
+        """Ultima citire validă din fiecare lună, cea mai nouă prima."""
+        months: dict[tuple[int, int], Reading] = {}
+        for reading in self.valid_readings:
+            months[(reading.data.year, reading.data.month)] = reading
+        return [months[k] for k in sorted(months, reverse=True)]
+
+    def yearly_readings(self) -> dict[str, dict[str, Any]]:
+        """Pe ani: primul și ultimul index, consumul dintre ele, numărul de citiri."""
+        years: dict[str, list[Reading]] = {}
+        for reading in self.valid_readings:
+            years.setdefault(str(reading.data.year), []).append(reading)
+        result: dict[str, dict[str, Any]] = {}
+        for year in sorted(years, reverse=True):
+            items = years[year]
+            result[year] = {
+                "index_inceput": items[0].index,
+                "index_sfarsit": items[-1].index,
+                "consum_kwh": round(
+                    sum(r.consum_kwh for r in items if r.consum_kwh is not None), 2
+                ),
+                "citiri": len(items),
+            }
+        return result
 
     # -- facturi
     @property
@@ -387,6 +525,8 @@ class PodData:
             "luna": last.luna if last else None,
             "consum_anual_kwh": self.yearly_consumption(),
             "cost_anual": self.yearly_costs(),
+            "ultimul_index": self.last_reading.as_attr() if self.last_reading else None,
+            "index_anual": self.yearly_readings(),
             "total_de_plata_lei": self.total_balance,
             "restant_lei": self.overdue_amount,
             "facturi_neplatite": len(self.unpaid_invoices),
@@ -397,7 +537,8 @@ class PodData:
 
 
 def build_pod_data(pod: str, raw: dict[str, Any]) -> PodData:
-    """raw: {locConsum, facturi, consum, soldNeasociat, recentPayments: {pod: ...}}"""
+    """raw: {locConsum, facturi, consum, soldNeasociat, recentPayments: {pod: ...},
+    readings: {pod: [...]}}"""
     location = next((loc for loc in raw.get("locConsum") or [] if pod_of(loc) == pod), {})
     invoices = [
         _invoice(inv) for inv in raw.get("facturi") or [] if pod_of(inv) == pod
@@ -420,4 +561,5 @@ def build_pod_data(pod: str, raw: dict[str, Any]) -> PodData:
         consumption=_consumption_for_pod(pod, raw.get("consum") or []),
         payments=payments,
         unassigned_balance=round(sold, 2),
+        readings=_readings((raw.get("readings") or {}).get(pod)),
     )

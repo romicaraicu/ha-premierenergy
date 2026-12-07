@@ -42,6 +42,16 @@ def sample_raw():
         ]}]}],
         "soldNeasociat": [{"pod": POD, "sold": -10}],
         "recentPayments": [{"dataPlata": "2026-10-20", "suma": 210.5}],
+        # istoric autocitiri, ca /api/readings?contract=...
+        "readings": [
+            {"id": 1, "timestamp": "2025-11-20T08:00:00Z", "reading": 10000, "source": "aplicatie"},
+            {"id": 2, "timestamp": "2025-12-21T09:15:00Z", "reading": "10250", "source": "portalClienti"},
+            {"id": 3, "timestamp": "2026-10-21T10:00:00Z", "reading": 12100, "source": "aplicatie"},
+            {"id": 4, "timestamp": "2026-10-22T10:00:00Z", "reading": 11000, "source": "aplicatie",
+             "status": "refused", "message": "Index mai mic decât cel anterior"},
+            {"id": 5, "timestamp": (t - timedelta(days=1)).isoformat() + "T07:30:00Z",
+             "reading": 12345, "source": "IVR", "status": "pending"},
+        ],
     }
 
 
@@ -60,5 +70,6 @@ def mock_api():
         api.get_consumption = AsyncMock(return_value=raw["consum"])
         api.get_unassigned_balance = AsyncMock(return_value=raw["soldNeasociat"])
         api.get_recent_payments = AsyncMock(return_value=raw["recentPayments"])
+        api.get_readings = AsyncMock(return_value=raw["readings"])
         api.submit_reading = AsyncMock(return_value={"message": "Index transmis cu succes"})
         yield api

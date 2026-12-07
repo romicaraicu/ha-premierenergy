@@ -225,3 +225,37 @@ views:
 
               <small>Sume în lei, după data emiterii facturii. Facturile stornate nu sunt incluse.</small>
               {% endif %}
+
+      # ------------------------------------------------------ INDEX CONTOR
+      - type: grid
+        cards:
+          - type: heading
+            heading: Index contor
+            icon: mdi:meter-electric-outline
+          - type: tile
+            entity: sensor.premierenergy_ro005e000000000_index_contor
+            name: Ultimul index transmis
+            color: indigo
+            grid_options:
+              columns: 12
+          - type: markdown
+            content: |-
+              {% set l = state_attr('sensor.premierenergy_ro005e000000000_index_contor', 'lunar') or [] %}
+              {% set a = state_attr('sensor.premierenergy_ro005e000000000_index_contor', 'anual') or {} %}
+              {% set maxv = (l | map(attribute='consum_kwh') | select('number') | max) if l | map(attribute='consum_kwh') | select('number') | list else 0 %}
+              {% if l | count == 0 %}
+              Nu există autocitiri. Indexurile apar aici după ce le transmiți (din aplicație, portal, telefon sau cu acțiunea `premierenergy.trimite_index`).
+              {% else %}
+              {% for an in l | map(attribute='an') | unique %}
+              {% set y = a[an | string] %}
+              **{{ an }}** · {{ y.citiri }} citiri · consum **{{ y.consum_kwh | round(0) | int }} kWh**
+
+              | Lună | Data | Index | Consum | |
+              |:--|:--|--:|--:|:--|
+              {% for r in l if r.an == an -%}
+              | {{ r.luna.split(' ')[0] | capitalize }} | {{ (r.data | as_datetime).strftime('%d.%m') }} | **{{ r.index }}** | {{ (r.consum_kwh | round(0) | int ~ ' kWh') if r.consum_kwh is number else '—' }} | {{ '█' * ((r.consum_kwh / maxv * 12) | round(0) | int) if maxv and r.consum_kwh is number and r.consum_kwh > 0 else '' }}{{ ' ⏳' if r.status == 'În curs de preluare' }} |
+              {% endfor %}
+
+              {% endfor %}
+              <small>Consumul e diferența față de indexul anterior. ⏳ = în curs de preluare la Premier Energy.</small>
+              {% endif %}

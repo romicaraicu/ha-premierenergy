@@ -56,6 +56,10 @@ async def async_get_config_entry_diagnostics(
             "consum_exemplu": async_redact_data(
                 (raw.get("consum") or [{}])[0], TO_REDACT | {"codlocConsum"}
             ),
+            "readings_chei": sorted(
+                {k for items in (raw.get("readings") or {}).values() for r in items or [] for k in r}
+            ),
+            "readings_numar": sum(len(v or []) for v in (raw.get("readings") or {}).values()),
             "recentPayments_tip": {
                 "**POD**": type(v).__name__ for v in (raw.get("recentPayments") or {}).values()
             },

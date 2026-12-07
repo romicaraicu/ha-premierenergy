@@ -96,7 +96,7 @@ Apoi repornește Home Assistant. La această metodă, actualizările le copiezi 
 2. Introdu **emailul** și **parola** de pe app.premierenergy.ro
 3. Dacă ai **mai multe locuri de consum**, bifează-le pe cele care te interesează și alege la câte ore se citesc datele (implicit 6). Cu un singur loc de consum, ecranul ăsta nu mai apare.
 
-Gata. Fiecare loc de consum devine un dispozitiv „Premier Energy *adresa*”, cu 13 senzori, 2 senzori binari și un buton. Ce înseamnă fiecare găsești în [entitati.md](entitati.md).
+Gata. Fiecare loc de consum devine un dispozitiv „Premier Energy *adresa*”, cu 14 senzori, 2 senzori binari și un buton. Ce înseamnă fiecare găsești în [entitati.md](entitati.md).
 
 **Dacă formularul afișează o eroare:**
 
@@ -111,12 +111,13 @@ Gata. Fiecare loc de consum devine un dispozitiv „Premier Energy *adresa*”, 
 
 ## 4. Pune dashboard-ul
 
-Dashboard-ul din `dashboard/premierenergy_dashboard.yaml` folosește doar carduri incluse în Home Assistant. Conține cinci zone:
+Dashboard-ul din `dashboard/premierenergy_dashboard.yaml` folosește doar carduri incluse în Home Assistant. Conține șase zone:
 - **Sumar** (total de plată, scadență, consum, ultima plată)
 - **Transmitere index**
 - **Facturi** (de plată și plătite)
 - **Istoric consum**, cu bare
 - **Cost pe ani**: plătit, facturat, rest de plată, kWh și preț mediu pe kWh
+- **Index contor**: indexul din fiecare lună, grupat pe ani, cu consumul dintre citiri
 
 **Pas 1: află POD-ul.** Îl găsești pe dispozitiv, la numărul de serie, sau în atributul `pod` al senzorului *Loc de consum*.
 
@@ -126,7 +127,7 @@ Dashboard-ul din `dashboard/premierenergy_dashboard.yaml` folosește doar cardur
 python3 tools/genereaza_dashboard.py RO005E123456789
 ```
 
-Scriptul creează `dashboard/premierenergy_<POD>.yaml`. Fișierul e exclus din git, pentru că conține POD-ul.
+Scriptul creează trei fișiere în `dashboard/`: `premierenergy_<POD>.yaml` (dashboard-ul), `card_grafic_consum_<POD>.yaml` și `card_grafic_index_<POD>.yaml` (graficele opționale). Sunt excluse din git, pentru că conțin POD-ul.
 
 **Pas 3: creează panoul.**
 1. **Setări** → **Panouri de bord** → **+ Adaugă panou** → **Pornește de la zero**. Pune-i titlul „Premier Energy” și iconița `mdi:lightning-bolt-circle`.
@@ -135,6 +136,8 @@ Scriptul creează `dashboard/premierenergy_<POD>.yaml`. Fișierul e exclus din g
 
 > [!TIP]
 > **Grafic cu bare pentru consum.** Instalează cardul `apexcharts-card` din Marketplace (**Add from link** → `RomRider/apexcharts-card`) sau din HACS → *Frontend*. Apoi adaugă un card *Manual* cu conținutul lui `dashboard/card_grafic_consum_<POD>.yaml`.
+>
+> **Grafice pentru index.** Tot cu `apexcharts-card`, un card *Manual* cu `dashboard/card_grafic_index_<POD>.yaml` îți dă două grafice: evoluția indexului pe ultimii 3 ani și consumul lunar dintre citiri, anul acesta comparat cu anul trecut.
 
 Pentru un card care trimite indexul direct din dashboard, vezi [retete.md](retete.md#trimite-indexul-din-dashboard).
 

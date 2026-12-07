@@ -367,6 +367,12 @@ class PremierEnergyApi:
         """Sold neasociat per POD ([{pod, sold}])."""
         return await self._request("GET", "/api/soldNeasociat") or []
 
+    async def get_readings(self, contract: str) -> list[dict[str, Any]]:
+        """Istoricul autocitirilor: [{id, timestamp, reading, source, status, message}]."""
+        return await self._request(
+            "GET", f"/api/readings?contract={quote(contract)}"
+        ) or []
+
     async def submit_reading(
         self, contract: str, index: int, pod: str | None = None
     ) -> Any:

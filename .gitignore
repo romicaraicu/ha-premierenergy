@@ -5,8 +5,8 @@ dump/
 # fișiere generate de tools/genereaza_dashboard.py (conțin POD-ul)
 dashboard/premierenergy_*.yaml
 !dashboard/premierenergy_dashboard.yaml
-dashboard/card_grafic_consum_*.yaml
-!dashboard/card_grafic_consum_apexcharts.yaml
+dashboard/card_*.yaml
+!dashboard/card_*_apexcharts.yaml
 .DS_Store
 .pytest_cache/
 release-notes.md

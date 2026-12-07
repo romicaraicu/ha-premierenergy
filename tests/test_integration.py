@@ -73,6 +73,25 @@ async def test_entities(hass: HomeAssistant, mock_api) -> None:
     assert costs["2025"] == {"facturat": 300.0, "platit": 300.0, "de_plata": 0.0,
                              "facturi": 1, "kwh": None, "lei_pe_kwh": None}
     assert costs["2026"]["lei_pe_kwh"] == round(540.5 / 455, 2)
+
+    # index contor (autocitiri): contractul de furnizare e folosit la cerere
+    mock_api.get_readings.assert_awaited_with("456")
+    idx = s("index_contor")
+    assert idx.state == "12345"
+    assert idx.attributes["consum_kwh"] == 245
+    assert idx.attributes["sursa"] == "Telefon"
+    assert idx.attributes["status"] == "În curs de preluare"
+    lunar = idx.attributes["lunar"]
+    assert [r["index"] for r in lunar] == [12345, 12100, 10250, 10000]
+    assert [r["consum_kwh"] for r in lunar] == [245, 1850, 250, None]
+    assert idx.attributes["anual"]["2025"] == {
+        "index_inceput": 10000, "index_sfarsit": 10250, "consum_kwh": 250, "citiri": 2}
+    assert idx.attributes["anual"]["2026"]["consum_kwh"] == 2095
+    refused = [r for r in idx.attributes["istoric"] if r["status"] == "Nepreluat"]
+    assert refused[0]["mesaj"] == "Index mai mic decât cel anterior"
+    assert refused[0]["consum_kwh"] is None
+    # fără câmpul 'autocitit', „index transmis” se deduce din autocitiri
+    assert s("perioada_index").attributes["index_transmis"] is True
     assert s("ultima_factura").attributes["numar"] == "900003"
     assert s("ultima_plata").state == "210.5"
     assert s("urmatoarea_scadenta").state != "unknown"
@@ -155,4 +174,8 @@ async def test_dashboard_templates_render(hass: HomeAssistant, mock_api) -> None
     assert "|:--|:--|:--|--:|:--|\n| 900003" in joined
     assert "| **2026** | **360.50** | 540.50 | 180.00 | 455 | 1.19 |" in joined
     assert "| **2025** | **300.00** | 300.00 | — | — | — |" in joined
+    assert "**2025** · 2 citiri · consum **250 kWh**" in joined
+    assert "| Decembrie | 21.12 | **10250** | 250 kWh |" in joined
+    assert "| **12345** | 245 kWh |" in joined and "⏳" in joined
+    assert "11000" not in joined  # citirea refuzată nu apare în tabel
     print(joined)

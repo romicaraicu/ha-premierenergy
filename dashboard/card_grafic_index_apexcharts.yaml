@@ -1,0 +1,97 @@
+# Grafice cu indexul contorului (opțional) - necesită cardul apexcharts-card:
+#   Setări -> Marketplace -> Add from link -> RomRider/apexcharts-card -> Install
+#   (pe Home Assistant mai vechi de 2026.11: HACS -> Frontend -> apexcharts-card).
+# Înlocuiește `ro005e000000000` cu POD-ul tău (litere mici) sau folosește
+# tools/genereaza_dashboard.py, apoi adaugă cardul într-un dashboard
+# (Adaugă card -> Manual -> lipește).
+#
+# Conține două grafice:
+#   1. Indexul pe luni, pe ultimii 3 ani (linie în trepte)
+#   2. Consumul lunar calculat din index: anul acesta vs anul trecut
+
+type: vertical-stack
+cards:
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Index contor pe luni
+      show_states: true
+      colorize_states: true
+    graph_span: 3y
+    span:
+      end: month
+    apex_config:
+      chart:
+        height: 240
+      stroke:
+        curve: stepline
+        width: 3
+      markers:
+        size: 4
+      yaxis:
+        labels:
+          formatter: |
+            EVAL:function(v) { return Math.round(v).toLocaleString('ro-RO'); }
+      tooltip:
+        x:
+          format: dd MMM yyyy
+    series:
+      - entity: sensor.premierenergy_ro005e000000000_index_contor
+        name: Index
+        type: line
+        color: "#1F446E"
+        unit: kWh
+        show:
+          in_header: raw
+        data_generator: |
+          const l = entity.attributes.lunar || [];
+          return l
+            .filter(r => r.data)
+            .map(r => [new Date(r.data).getTime(), r.index])
+            .reverse();
+
+  - type: custom:apexcharts-card
+    header:
+      show: true
+      title: Consum lunar din index (kWh)
+      show_states: false
+    graph_span: 1y
+    span:
+      start: year
+    chart_type: line
+    apex_config:
+      chart:
+        height: 240
+      plotOptions:
+        bar:
+          columnWidth: 70%
+          borderRadius: 3
+      dataLabels:
+        enabled: false
+      xaxis:
+        labels:
+          format: MMM
+      tooltip:
+        x:
+          format: MMMM
+    series:
+      - entity: sensor.premierenergy_ro005e000000000_index_contor
+        name: Anul acesta
+        type: column
+        color: "#FF9241"
+        data_generator: |
+          const y = new Date().getFullYear();
+          return (entity.attributes.lunar || [])
+            .filter(r => r.an === y && typeof r.consum_kwh === 'number')
+            .map(r => [new Date(y, new Date(r.data).getMonth(), 15).getTime(), r.consum_kwh])
+            .reverse();
+      - entity: sensor.premierenergy_ro005e000000000_index_contor
+        name: Anul trecut
+        type: column
+        color: "#8A8A8A"
+        data_generator: |
+          const y = new Date().getFullYear();
+          return (entity.attributes.lunar || [])
+            .filter(r => r.an === y - 1 && typeof r.consum_kwh === 'number')
+            .map(r => [new Date(y, new Date(r.data).getMonth(), 15).getTime(), r.consum_kwh])
+            .reverse();
